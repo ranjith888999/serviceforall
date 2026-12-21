@@ -20,10 +20,15 @@ class FirebaseRepository {
 
     suspend fun saveUser(user: User) {
         if (user.uid.isEmpty()) return
-        firestore.collection("users").document(user.uid).set(user, SetOptions.merge()).await()
+        try {
+            firestore.collection("users").document(user.uid).set(user, SetOptions.merge()).await()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
     }
 
     suspend fun getUser(uid: String): User? {
+        if (uid.isEmpty()) return null
         return try {
             val snapshot = firestore.collection("users").document(uid).get(Source.SERVER).await()
             if (snapshot.exists()) {
@@ -33,12 +38,18 @@ class FirebaseRepository {
                 null
             }
         } catch (e: Exception) {
-            val snapshot = firestore.collection("users").document(uid).get().await()
-            snapshot.toObject(User::class.java)?.copy(uid = snapshot.id)
+            try {
+                val snapshot = firestore.collection("users").document(uid).get().await()
+                snapshot.toObject(User::class.java)?.copy(uid = snapshot.id)
+            } catch (e2: Exception) {
+                e2.printStackTrace()
+                null
+            }
         }
     }
 
     suspend fun getUserByPhone(phone: String): User? {
+        if (phone.isEmpty()) return null
         return try {
             val query = firestore.collection("users")
                 .whereEqualTo("phone", phone)
@@ -51,7 +62,21 @@ class FirebaseRepository {
                 null
             }
         } catch (e: Exception) {
-            null
+            try {
+                val query = firestore.collection("users")
+                    .whereEqualTo("phone", phone)
+                    .get()
+                    .await()
+                if (!query.isEmpty) {
+                    val doc = query.documents[0]
+                    doc.toObject(User::class.java)?.copy(uid = doc.id)
+                } else {
+                    null
+                }
+            } catch (e2: Exception) {
+                e2.printStackTrace()
+                null
+            }
         }
     }
 
@@ -65,19 +90,26 @@ class FirebaseRepository {
                 firestore.collection("users").document(document.id).delete().await()
             }
         } catch (e: Exception) {
+            e.printStackTrace()
         }
     }
 
     suspend fun deleteUser(uid: String) {
         try {
             firestore.collection("users").document(uid).delete().await()
-        } catch (e: Exception) {}
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
     }
 
     suspend fun saveQuotationRequest(request: QuotationRequest) {
-        val id = firestore.collection("quotations").document().id
-        val finalRequest = request.copy(id = id)
-        firestore.collection("quotations").document(id).set(finalRequest).await()
+        try {
+            val id = firestore.collection("quotations").document().id
+            val finalRequest = request.copy(id = id)
+            firestore.collection("quotations").document(id).set(finalRequest).await()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
     }
 
     suspend fun getProducts(): List<Product> {
@@ -91,8 +123,12 @@ class FirebaseRepository {
                 snapshot.toObjects(Product::class.java)
             }
         } catch (e: Exception) {
-            val snapshot = firestore.collection("products").get().await()
-            if (snapshot.isEmpty) DummyData.allProducts else snapshot.toObjects(Product::class.java)
+            try {
+                val snapshot = firestore.collection("products").get().await()
+                if (snapshot.isEmpty) DummyData.allProducts else snapshot.toObjects(Product::class.java)
+            } catch (e2: Exception) {
+                DummyData.allProducts
+            }
         }
     }
 
@@ -103,9 +139,13 @@ class FirebaseRepository {
                 doc.toObject(User::class.java)?.copy(uid = doc.id)
             }
         } catch (e: Exception) {
-            val snapshot = firestore.collection("users").get().await()
-            snapshot.documents.mapNotNull { doc ->
-                doc.toObject(User::class.java)?.copy(uid = doc.id)
+            try {
+                val snapshot = firestore.collection("users").get().await()
+                snapshot.documents.mapNotNull { doc ->
+                    doc.toObject(User::class.java)?.copy(uid = doc.id)
+                }
+            } catch (e2: Exception) {
+                emptyList()
             }
         }
     }
@@ -120,13 +160,17 @@ class FirebaseRepository {
                 )
             ).await()
         } catch (e: Exception) {
-            firestore.collection("users").document(uid).set(
-                mapOf(
-                    "isApproved" to approved,
-                    "isPending" to false
-                ),
-                SetOptions.merge()
-            ).await()
+            try {
+                firestore.collection("users").document(uid).set(
+                    mapOf(
+                        "isApproved" to approved,
+                        "isPending" to false
+                    ),
+                    SetOptions.merge()
+                ).await()
+            } catch (e2: Exception) {
+                e2.printStackTrace()
+            }
         }
     }
 
@@ -135,8 +179,12 @@ class FirebaseRepository {
             val snapshot = firestore.collection("quotations").get(Source.SERVER).await()
             snapshot.toObjects(QuotationRequest::class.java).sortedByDescending { it.timestamp }
         } catch (e: Exception) {
-            val snapshot = firestore.collection("quotations").get().await()
-            snapshot.toObjects(QuotationRequest::class.java).sortedByDescending { it.timestamp }
+            try {
+                val snapshot = firestore.collection("quotations").get().await()
+                snapshot.toObjects(QuotationRequest::class.java).sortedByDescending { it.timestamp }
+            } catch (e2: Exception) {
+                emptyList()
+            }
         }
     }
 
@@ -150,7 +198,7 @@ class FirebaseRepository {
                 )
             ).await()
         } catch (e: Exception) {
-            throw e
+            e.printStackTrace()
         }
     }
 
@@ -162,20 +210,26 @@ class FirebaseRepository {
         try {
             firestore.collection("quotations").document(quotationId).update(updates).await()
         } catch (e: Exception) {
-            throw e
+            e.printStackTrace()
         }
     }
 
     suspend fun addOrUpdateProduct(product: Product) {
-        val id = if (product.id.isEmpty()) firestore.collection("products").document().id else product.id
-        val finalProduct = product.copy(id = id)
-        firestore.collection("products").document(id).set(finalProduct, SetOptions.merge()).await()
+        try {
+            val id = if (product.id.isEmpty()) firestore.collection("products").document().id else product.id
+            val finalProduct = product.copy(id = id)
+            firestore.collection("products").document(id).set(finalProduct, SetOptions.merge()).await()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
     }
 
     suspend fun deleteProduct(productId: String) {
         try {
             firestore.collection("products").document(productId).delete().await()
-        } catch (e: Exception) {}
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
     }
 
     suspend fun getAppLogs(): List<AppLog> {
