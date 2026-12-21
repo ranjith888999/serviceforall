@@ -56,8 +56,8 @@ fun CustomerHomeScreen(navController: NavHostController, uid: String) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     
-    var allProducts by remember { mutableStateOf<List<Product>>(emptyList()) }
-    var isLoading by remember { mutableStateOf(true) }
+    var allProducts by remember { mutableStateOf<List<Product>>(DummyData.allProducts) }
+    var isLoading by remember { mutableStateOf(false) }
     var userData by remember { mutableStateOf<User?>(null) }
     var showLocationDialog by remember { mutableStateOf(false) }
     var isFetchingLocation by remember { mutableStateOf(false) }
@@ -69,11 +69,12 @@ fun CustomerHomeScreen(navController: NavHostController, uid: String) {
     LaunchedEffect(uid) {
         try {
             userData = repository.getUser(uid)
-            allProducts = repository.getProducts()
+            val fetchedProducts = repository.getProducts()
+            if (fetchedProducts.isNotEmpty()) {
+                allProducts = fetchedProducts
+            }
         } catch (e: Exception) {
-            allProducts = emptyList()
-        } finally {
-            isLoading = false
+            e.printStackTrace()
         }
     }
 
@@ -279,19 +280,19 @@ fun CustomerHomeScreen(navController: NavHostController, uid: String) {
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Icon(
-                                imageVector = Icons.Default.CloudOff,
+                                imageVector = Icons.Default.SearchOff,
                                 contentDescription = null,
                                 modifier = Modifier.size(48.dp),
                                 tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             Text(
-                                text = "Unable to Load Services",
+                                text = "No Services Found",
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "We could not retrieve service data from Cloud Firestore. Please check your network connection and try again.",
+                                text = "No matching services found for your filter or search query.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color.Gray,
                                 textAlign = TextAlign.Center
@@ -299,17 +300,12 @@ fun CustomerHomeScreen(navController: NavHostController, uid: String) {
                             Spacer(modifier = Modifier.height(16.dp))
                             Button(
                                 onClick = {
-                                    scope.launch {
-                                        isLoading = true
-                                        allProducts = repository.getProducts()
-                                        isLoading = false
-                                    }
+                                    searchQuery = ""
+                                    selectedCategoryId = null
                                 },
                                 shape = RoundedCornerShape(10.dp)
                             ) {
-                                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Retry Connection")
+                                Text("Clear Search & Filters")
                             }
                         }
                     }

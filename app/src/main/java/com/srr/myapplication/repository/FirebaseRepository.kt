@@ -97,21 +97,25 @@ class FirebaseRepository {
         return try {
             val snapshot = firestore.collection("products").get().await()
             if (snapshot.isEmpty) {
-                // Batch seed Cloud Firestore with initial products structure
-                val initialProducts = DummyData.allProducts
-                val batch = firestore.batch()
-                initialProducts.forEach { prod ->
-                    val docRef = firestore.collection("products").document(prod.id)
-                    batch.set(docRef, prod, SetOptions.merge())
+                // Asynchronously attempt to seed Firestore
+                try {
+                    val batch = firestore.batch()
+                    DummyData.allProducts.forEach { prod ->
+                        val docRef = firestore.collection("products").document(prod.id)
+                        batch.set(docRef, prod, SetOptions.merge())
+                    }
+                    batch.commit()
+                } catch (e: Exception) {
+                    e.printStackTrace()
                 }
-                batch.commit().await()
-                initialProducts
+                DummyData.allProducts
             } else {
-                snapshot.toObjects(Product::class.java)
+                val products = snapshot.toObjects(Product::class.java)
+                if (products.isEmpty()) DummyData.allProducts else products
             }
         } catch (e: Exception) {
             e.printStackTrace()
-            emptyList()
+            DummyData.allProducts
         }
     }
 
