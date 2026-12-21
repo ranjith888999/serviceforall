@@ -58,9 +58,14 @@ fun TechnicianHomeScreen(navController: NavHostController, uid: String) {
     fun refreshData() {
         isLoading = true
         scope.launch {
-            userData = repository.getUser(uid)
-            assignedTasks = repository.getAllQuotations().filter { it.assignedTechnicianId == uid }
-            isLoading = false
+            try {
+                userData = repository.getUser(uid)
+                assignedTasks = repository.getAllQuotations().filter { it.assignedTechnicianId == uid }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            } finally {
+                isLoading = false
+            }
         }
     }
 

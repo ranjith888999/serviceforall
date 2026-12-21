@@ -67,9 +67,14 @@ fun CustomerHomeScreen(navController: NavHostController, uid: String) {
     var myRequests by remember { mutableStateOf<List<QuotationRequest>>(emptyList()) }
 
     LaunchedEffect(uid) {
-        userData = repository.getUser(uid)
-        allProducts = repository.getProducts()
-        isLoading = false
+        try {
+            userData = repository.getUser(uid)
+            allProducts = repository.getProducts()
+        } catch (e: Exception) {
+            allProducts = DummyData.allProducts
+        } finally {
+            isLoading = false
+        }
     }
 
     LaunchedEffect(showRequestsDialog) {

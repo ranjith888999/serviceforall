@@ -3,7 +3,6 @@ package com.srr.myapplication.repository
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
-import com.google.firebase.firestore.Source
 import com.srr.myapplication.model.AnalyticsEvent
 import com.srr.myapplication.model.AppLog
 import com.srr.myapplication.model.Product
@@ -30,7 +29,7 @@ class FirebaseRepository {
     suspend fun getUser(uid: String): User? {
         if (uid.isEmpty()) return null
         return try {
-            val snapshot = firestore.collection("users").document(uid).get(Source.SERVER).await()
+            val snapshot = firestore.collection("users").document(uid).get().await()
             if (snapshot.exists()) {
                 val user = snapshot.toObject(User::class.java)
                 user?.copy(uid = snapshot.id)
@@ -38,13 +37,8 @@ class FirebaseRepository {
                 null
             }
         } catch (e: Exception) {
-            try {
-                val snapshot = firestore.collection("users").document(uid).get().await()
-                snapshot.toObject(User::class.java)?.copy(uid = snapshot.id)
-            } catch (e2: Exception) {
-                e2.printStackTrace()
-                null
-            }
+            e.printStackTrace()
+            null
         }
     }
 
@@ -53,7 +47,7 @@ class FirebaseRepository {
         return try {
             val query = firestore.collection("users")
                 .whereEqualTo("phone", phone)
-                .get(Source.SERVER)
+                .get()
                 .await()
             if (!query.isEmpty) {
                 val doc = query.documents[0]
@@ -62,21 +56,8 @@ class FirebaseRepository {
                 null
             }
         } catch (e: Exception) {
-            try {
-                val query = firestore.collection("users")
-                    .whereEqualTo("phone", phone)
-                    .get()
-                    .await()
-                if (!query.isEmpty) {
-                    val doc = query.documents[0]
-                    doc.toObject(User::class.java)?.copy(uid = doc.id)
-                } else {
-                    null
-                }
-            } catch (e2: Exception) {
-                e2.printStackTrace()
-                null
-            }
+            e.printStackTrace()
+            null
         }
     }
 
@@ -114,39 +95,26 @@ class FirebaseRepository {
 
     suspend fun getProducts(): List<Product> {
         return try {
-            val snapshot = firestore.collection("products").get(Source.SERVER).await()
+            val snapshot = firestore.collection("products").get().await()
             if (snapshot.isEmpty) {
-                val dummy = DummyData.allProducts
-                dummy.forEach { addOrUpdateProduct(it) }
-                dummy
+                DummyData.allProducts
             } else {
-                snapshot.toObjects(Product::class.java)
+                val products = snapshot.toObjects(Product::class.java)
+                if (products.isEmpty()) DummyData.allProducts else products
             }
         } catch (e: Exception) {
-            try {
-                val snapshot = firestore.collection("products").get().await()
-                if (snapshot.isEmpty) DummyData.allProducts else snapshot.toObjects(Product::class.java)
-            } catch (e2: Exception) {
-                DummyData.allProducts
-            }
+            DummyData.allProducts
         }
     }
 
     suspend fun getAllUsers(): List<User> {
         return try {
-            val snapshot = firestore.collection("users").get(Source.SERVER).await()
+            val snapshot = firestore.collection("users").get().await()
             snapshot.documents.mapNotNull { doc ->
                 doc.toObject(User::class.java)?.copy(uid = doc.id)
             }
         } catch (e: Exception) {
-            try {
-                val snapshot = firestore.collection("users").get().await()
-                snapshot.documents.mapNotNull { doc ->
-                    doc.toObject(User::class.java)?.copy(uid = doc.id)
-                }
-            } catch (e2: Exception) {
-                emptyList()
-            }
+            emptyList()
         }
     }
 
@@ -176,15 +144,10 @@ class FirebaseRepository {
 
     suspend fun getAllQuotations(): List<QuotationRequest> {
         return try {
-            val snapshot = firestore.collection("quotations").get(Source.SERVER).await()
+            val snapshot = firestore.collection("quotations").get().await()
             snapshot.toObjects(QuotationRequest::class.java).sortedByDescending { it.timestamp }
         } catch (e: Exception) {
-            try {
-                val snapshot = firestore.collection("quotations").get().await()
-                snapshot.toObjects(QuotationRequest::class.java).sortedByDescending { it.timestamp }
-            } catch (e2: Exception) {
-                emptyList()
-            }
+            emptyList()
         }
     }
 
