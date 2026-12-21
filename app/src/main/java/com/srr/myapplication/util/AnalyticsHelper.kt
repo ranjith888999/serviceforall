@@ -10,6 +10,8 @@ import com.srr.myapplication.model.User
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.PrintWriter
 import java.io.StringWriter
 
@@ -28,16 +30,17 @@ object AnalyticsHelper {
 
         scope.launch {
             try {
-                // Get user basic info if possible
                 var userName: String? = null
                 var userRole: String? = null
                 
-                if (uid != null) {
-                    val userDoc = firestore.collection("users").document(uid).get().result
-                    if (userDoc != null && userDoc.exists()) {
-                        val user = userDoc.toObject(User::class.java)
-                        userName = user?.name
-                        userRole = user?.role
+                if (!uid.isNullOrEmpty()) {
+                    withTimeoutOrNull(2000L) {
+                        val userDoc = firestore.collection("users").document(uid).get().await()
+                        if (userDoc.exists()) {
+                            val user = userDoc.toObject(User::class.java)
+                            userName = user?.name
+                            userRole = user?.role
+                        }
                     }
                 }
 
@@ -54,7 +57,9 @@ object AnalyticsHelper {
                     timestamp = System.currentTimeMillis()
                 )
                 
-                firestore.collection("app_logs").document(log.id).set(log)
+                withTimeoutOrNull(2000L) {
+                    firestore.collection("app_logs").document(log.id).set(log).await()
+                }
             } catch (e: Exception) {
                 Log.e("AnalyticsHelper", "Failed to upload log", e)
             }
@@ -72,7 +77,9 @@ object AnalyticsHelper {
                     metadata = metadata,
                     timestamp = System.currentTimeMillis()
                 )
-                firestore.collection("analytics").document(event.id).set(event)
+                withTimeoutOrNull(2000L) {
+                    firestore.collection("analytics").document(event.id).set(event).await()
+                }
             } catch (e: Exception) {
                 Log.e("AnalyticsHelper", "Failed to track event", e)
             }
